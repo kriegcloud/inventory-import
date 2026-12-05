@@ -6,9 +6,11 @@
  */
 
 import { useAtomSet, useAtomValue } from "@effect/atom-react"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
 import * as AsyncResult from "effect/reactivity/AsyncResult"
 
-import type { ReactNode } from "react"
+import type * as React from "react"
 
 import { Button } from "@inventory/ui/components/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@inventory/ui/components/card"
@@ -16,8 +18,17 @@ import { Skeleton } from "@inventory/ui/components/skeleton"
 
 import { consentClientName, decideConsent } from "./Consent.atoms.ts"
 
-const clientLine = (name: AsyncResult.AsyncResult<string, string>): ReactNode => {
-  if (AsyncResult.isFailure(name)) return <p className="text-sm text-destructive">{String(name.failure)}</p>
+const clientLine = (name: AsyncResult.AsyncResult<string, string>): React.ReactNode => {
+  if (AsyncResult.isFailure(name))
+    return (
+      <p className="text-sm text-destructive">
+        {pipe(
+          name,
+          AsyncResult.error,
+          O.getOrElse(() => "This client could not be read.")
+        )}
+      </p>
+    )
   if (!AsyncResult.isSuccess(name) || name.waiting)
     return <Skeleton className="h-6 w-40" aria-label="Loading the client" />
   return (
@@ -48,7 +59,13 @@ export function Consent() {
       <CardContent className="flex flex-col gap-3">
         {clientLine(name)}
         {AsyncResult.isFailure(decision) ? (
-          <p className="text-sm text-destructive">{String(decision.failure)}</p>
+          <p className="text-sm text-destructive">
+            {pipe(
+              decision,
+              AsyncResult.error,
+              O.getOrElse(() => "The choice could not be saved.")
+            )}
+          </p>
         ) : null}
       </CardContent>
       <CardFooter className="justify-end gap-2">
